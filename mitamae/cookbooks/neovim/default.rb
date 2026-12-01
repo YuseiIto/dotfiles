@@ -1,5 +1,5 @@
 # renovate: datasource=github-releases depName=neovim/neovim extractVersion=^v(?<version>.+)$
-nvim_version = '0.11.6'
+nvim_version = '0.12.7'
 
 case node[:platform]
 when 'darwin'
@@ -15,9 +15,9 @@ when 'ubuntu', 'debian'
   nvim_sha256 = ReleasePin.for_arch(
     node[:os_arch], 'neovim',
     # renovate: datasource=github-release-attachments depName=neovim/neovim
-    arm64: 'v0.11.6@8ddc0c101846145e830b17bbca50782ca9307eee4fab539d9e2ddaf8793c06f1',
+    arm64: 'v0.12.7@30a7b798b35426f6d3197c6b780f6f3860125c14f8cc12d10df1d43e60aee4eb',
     # renovate: datasource=github-release-attachments depName=neovim/neovim
-    x86_64: 'v0.11.6@2fc90b962327f73a78afbfb8203fd19db8db9cdf4ee5e2bef84704339add89cc'
+    x86_64: 'v0.12.7@bb488a65a18b75c4bf35f128ac91b962eab845ba0e89685f33609b70f6090a12'
   )
   nvim_archive = "#{nvim_release}.tar.gz"
   url = "https://github.com/neovim/neovim/releases/download/v#{nvim_version}/#{nvim_archive}"

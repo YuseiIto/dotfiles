@@ -6,7 +6,7 @@ RESET='\033[0m'
 BOLD='\033[1m'
 LABEL='\033[38;2;166;173;200m'   # subtext0 — section labels
 SEPC='\033[38;2;108;112;134m'    # overlay0 — section dividers
-HINT='\033[38;2;127;132;156m'    # overlay1 — reset times
+HINT='\033[38;2;127;132;156m'    # overlay1 — effort, reset times
 TRACK='\033[38;2;69;71;90m'      # surface1 — empty bar cells
 PATHC='\033[38;2;137;220;235m'   # sky      — path
 MODELC='\033[38;2;203;166;247m'  # mauve    — model
@@ -86,10 +86,12 @@ section_path() {
   paint "$PATHC" "$(short_path "$1")"
 }
 
-# usage: section_model <name>
+# Name + effort level; effort is absent on models that do not support it.
+# usage: section_model <name> <effort>
 section_model() {
   [ -z "$1" ] && return 0
   paint "$MODELC" "$1"
+  [ -n "$2" ] && printf ' %s' "$(paint "$HINT" "$2")"
 }
 
 # Pie + percentage. usage: section_ctx <pct_raw>
@@ -135,13 +137,14 @@ SEP_CHAR=$(printf '\037')
 parsed=$(jq -r --arg s "$SEP_CHAR" '[
   .workspace.current_dir // .cwd // "",
   .model.display_name // "",
+  .effort.level // "",
   .context_window.used_percentage // "",
   .rate_limits.five_hour.used_percentage // "",
   .rate_limits.five_hour.resets_at // "",
   .rate_limits.seven_day.used_percentage // "",
   .rate_limits.seven_day.resets_at // ""
 ] | join($s)')
-IFS="$SEP_CHAR" read -r cwd model ctx_pct five_pct five_reset seven_pct seven_reset << EOF
+IFS="$SEP_CHAR" read -r cwd model effort ctx_pct five_pct five_reset seven_pct seven_reset << EOF
 $parsed
 EOF
 
@@ -149,7 +152,7 @@ EOF
 now=$(date +%s)
 out=""
 out=$(append "$out" "$(section_path  "$cwd")"    "$SEP")
-out=$(append "$out" "$(section_model "$model")"  "$SEP")
+out=$(append "$out" "$(section_model "$model" "$effort")" "$SEP")
 out=$(append "$out" "$(section_ctx   "$ctx_pct")" "$SEP")
 
 quota=""

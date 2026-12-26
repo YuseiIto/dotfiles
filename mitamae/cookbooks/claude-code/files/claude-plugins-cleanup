@@ -13,7 +13,7 @@ Built-in plugins, plugins synced from claude.ai, and project- or local-scope
 plugins are left alone.
 
 Exit status: 0 when nothing is left to remove, 1 on error, 2 when --dry-run
-found something to remove.
+found something to remove. --hook always exits 0 and reports through its output.
 """
 
 import argparse
@@ -22,6 +22,7 @@ import os
 import subprocess
 import sys
 import tempfile
+from concurrent.futures import ThreadPoolExecutor
 
 # Pseudo-marketplaces of plugins that are not installed from a marketplace.
 RESERVED_SOURCES = {"builtin", "synced", "inline", "skills-dir"}
@@ -98,40 +99,83 @@ def find_stale(installed, known_marketplaces, declared_plugins, declared_marketp
     return sorted(stale_plugins), sorted(set(known_marketplaces) - kept)
 
 
+def detect_stale(config_dir, cwd):
+    declared_plugins, declared_marketplaces = load_declarations(config_dir)
+    # Each CLI call takes most of a second, and --hook delays the first prompt.
+    with ThreadPoolExecutor() as pool:
+        installed = pool.submit(list_json, ["list"], cwd)
+        known = pool.submit(list_json, ["marketplace", "list"], cwd)
+        return find_stale(
+            installed.result(),
+            [m["name"] for m in known.result()],
+            declared_plugins,
+            declared_marketplaces,
+        )
+
+
+def hook_output(config_dir, cwd):
+    """Return the SessionStart hook output, or None when there is no drift."""
+    try:
+        plugins, marketplaces = detect_stale(config_dir, cwd)
+    except CleanupError as e:
+        return {"systemMessage": f"claude-plugins-cleanup: {e}"}
+    if not plugins and not marketplaces:
+        return None
+    stale = plugins + [f"{name} (marketplace)" for name in marketplaces]
+    return {
+        "systemMessage": "Not declared in settings.json: "
+        + ", ".join(stale)
+        + ". Run claude-plugins-cleanup to remove."
+    }
+
+
+def remove_stale(plugins, marketplaces, cwd):
+    for plugin_id in plugins:
+        print(f"removing plugin {plugin_id}", flush=True)
+        run_claude(["uninstall", plugin_id, "--scope", "user"], cwd)
+    for name in marketplaces:
+        print(f"removing marketplace {name}", flush=True)
+        # NOTE: No --scope: the CLI rejects a scope that does not declare the
+        # marketplace, which is always the case here.
+        run_claude(["marketplace", "remove", name], cwd)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument(
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument(
         "--dry-run",
         action="store_true",
         help="only report what would be removed; exit 2 if there is anything",
     )
+    mode.add_argument(
+        "--hook",
+        action="store_true",
+        help="only report what would be removed, as Claude Code hook output",
+    )
     args = parser.parse_args()
 
     config_dir = os.environ.get("CLAUDE_CONFIG_DIR") or os.path.expanduser("~/.claude")
-    declared_plugins, declared_marketplaces = load_declarations(config_dir)
 
     # The CLI also reads and edits the project settings of its working
     # directory, so run it from an empty one.
     with tempfile.TemporaryDirectory() as cwd:
-        installed = list_json(["list"], cwd)
-        known = [m["name"] for m in list_json(["marketplace", "list"], cwd)]
-        plugins, marketplaces = find_stale(
-            installed, known, declared_plugins, declared_marketplaces
-        )
+        if args.hook:
+            output = hook_output(config_dir, cwd)
+            if output:
+                print(json.dumps(output))
+            return 0
 
-        verb = "would remove" if args.dry_run else "removing"
-        for plugin_id in plugins:
-            print(f"{verb} plugin {plugin_id}", flush=True)
-            if not args.dry_run:
-                run_claude(["uninstall", plugin_id, "--scope", "user"], cwd)
-        for name in marketplaces:
-            print(f"{verb} marketplace {name}", flush=True)
-            if not args.dry_run:
-                # NOTE: No --scope: the CLI rejects a scope that does not
-                # declare the marketplace, which is always the case here.
-                run_claude(["marketplace", "remove", name], cwd)
+        plugins, marketplaces = detect_stale(config_dir, cwd)
+        if args.dry_run:
+            for plugin_id in plugins:
+                print(f"would remove plugin {plugin_id}")
+            for name in marketplaces:
+                print(f"would remove marketplace {name}")
+            return 2 if plugins or marketplaces else 0
 
-    return 2 if args.dry_run and (plugins or marketplaces) else 0
+        remove_stale(plugins, marketplaces, cwd)
+    return 0
 
 
 if __name__ == "__main__":

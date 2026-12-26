@@ -271,6 +271,18 @@
     ]
   },
   "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "startup",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "test ! -x ~/.local/bin/claude-plugins-cleanup || ~/.local/bin/claude-plugins-cleanup --hook",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
     "Notification": [
       {
         "hooks": [

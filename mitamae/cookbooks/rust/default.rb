@@ -4,8 +4,9 @@ home = ENV['HOME']
 cargo_bin = "#{home}/.cargo/bin"
 ENV['PATH'] = "#{cargo_bin}:#{ENV['PATH']}" unless ENV['PATH'].include?(cargo_bin)
 
-execute 'Install Rust via rustup' do
-  command "curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y"
+installer_script 'Install Rust via rustup' do
+  url 'https://sh.rustup.rs'
+  args '-y'
   not_if "test -f #{home}/.cargo/bin/rustc"
 end
 

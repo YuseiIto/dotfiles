@@ -23,8 +23,10 @@ elsif %w[ubuntu debian].include?(node[:platform])
     user 'root'
   end
 
-  execute 'install claude-code via official installer' do
-    command 'curl -fsSL https://claude.ai/install.sh | bash -s latest'
+  installer_script 'install claude-code via official installer' do
+    url 'https://claude.ai/install.sh'
+    shell 'bash'
+    args 'latest'
     not_if 'command -v claude'
   end
 else

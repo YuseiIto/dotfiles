@@ -1,8 +1,8 @@
 if node[:platform] == 'darwin'
   package 'uv'
 elsif %w[ubuntu debian].include?(node[:platform])
-  execute 'Install uv' do
-    command 'curl -LsSf https://astral.sh/uv/install.sh | sh'
+  installer_script 'Install uv' do
+    url 'https://astral.sh/uv/install.sh'
     not_if 'command -v uv'
   end
 else

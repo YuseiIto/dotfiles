@@ -52,8 +52,16 @@ end
 
 home = ENV['HOME']
 
+# lazy.nvim and its plugins are cloned with git
+include_recipe '../git'
+
 # tree-sitter CLI is required for compiling parsers without prebuilt binaries
 include_recipe '../../cookbooks/tree-sitter'
+
+# The CLI needs a C compiler, which macOS already has through Homebrew's
+# Command Line Tools. Variants without the parsers stay free of the toolchain.
+needs_compiler = %w[ubuntu debian].include?(node[:platform]) && node[:editor_features][:basic_amenities]
+include_recipe '../build-essential' if needs_compiler
 
 dotconfig 'nvim'
 

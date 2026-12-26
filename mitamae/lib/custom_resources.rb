@@ -110,6 +110,42 @@ define :npm_global_package, version: nil, bin_name: nil do
   end
 end
 
+# Run an upstream installer script (the `curl ... | sh` kind).
+#
+# Downloads the script before running it: in a pipeline the shell's exit status
+# hides a failed curl, so an empty script would count as a successful install.
+#
+# The whole script is retried, because installers download more files themselves
+# and curl's own retries do not cover those. For an installer that can exit 0
+# without finishing, `completed_if` is a command that must also succeed. For one
+# that cannot resume, `cleanup` removes the partial install after a failed
+# attempt.
+#
+#   installer_script 'Install foo' do
+#     url    'https://example.com/install.sh'
+#     args   '--yes'
+#     not_if 'command -v foo'
+#   end
+define :installer_script, url: nil, shell: 'sh', args: '', env: '', completed_if: 'true', cleanup: 'true', user: nil, not_if: nil do
+  execute params[:name] do
+    command <<~EOC
+      set -eu
+      work_dir="$(mktemp -d)"
+      trap 'rm -rf "$work_dir"' EXIT
+      curl --proto '=https' --tlsv1.2 --retry 5 --retry-all-errors -fsSL -o "$work_dir/install.sh" '#{params[:url]}'
+      attempt=1
+      until env #{params[:env]} #{params[:shell]} "$work_dir/install.sh" #{params[:args]} </dev/null && #{params[:completed_if]}; do
+        #{params[:cleanup]}
+        [ "$attempt" -lt 3 ] || exit 1
+        attempt=$((attempt + 1))
+        sleep 10
+      done
+    EOC
+    user params[:user] if params[:user]
+    not_if params[:not_if] if params[:not_if]
+  end
+end
+
 # Configure a third-party APT repository on Debian/Ubuntu.
 #
 # Centralizes the "fetch signing key -> write sources.list -> apt-get update"

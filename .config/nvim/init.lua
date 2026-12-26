@@ -6,6 +6,15 @@ if not (vim.uv or vim.loop).fs_stat(lazypath) then
     "https://github.com/folke/lazy.nvim.git",
     "--branch=stable", lazypath,
   })
+
+  -- NOTE: lazy.nvim records its own checked-out commit in the lockfile on
+  -- startup, before `:Lazy restore` could read it, so pin it here.
+  local lockfile = vim.fn.stdpath("config") .. "/lazy-lock.json"
+  local lock = vim.json.decode(table.concat(vim.fn.readfile(lockfile), "\n"))
+  vim.fn.system({ "git", "-C", lazypath, "checkout", "--quiet", lock["lazy.nvim"].commit })
+  if vim.v.shell_error ~= 0 then
+    error("lazy.nvim: could not check out the commit in lazy-lock.json")
+  end
 end
 vim.opt.rtp:prepend(lazypath)
 

@@ -31,6 +31,9 @@ jobs:
   macos-smoke:
       name: macOS [${{ matrix.role }}]
       runs-on: macos-latest
+      # The slowest role takes about 80 minutes. Without a limit, a hung job
+      # holds one of the few macOS runners for the default 6 hours.
+      timeout-minutes: 120
       strategy:
         fail-fast: false
         matrix:
@@ -72,6 +75,10 @@ jobs:
           run: brew update
 
         - name: brew upgrade
+          # Most of what this upgrades is preinstalled on the runner and not
+          # declared by any role, so its failures are not ours to block on.
+          # Anything a role needs is still checked by the steps below.
+          continue-on-error: true
           run: brew upgrade -y
 
         - name: brew cleanup

@@ -227,6 +227,7 @@ jobs:
       contents: read
       packages: write
     strategy:
+      fail-fast: false
       matrix:
         variant: [plum, bamboo, pine]
     steps:

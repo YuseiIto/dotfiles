@@ -1,5 +1,5 @@
 # renovate: datasource=github-releases depName=tree-sitter/tree-sitter extractVersion=^v(?<version>.+)$
-tree_sitter_version = '0.27.2'
+tree_sitter_version = '0.27.3'
 
 case node[:platform]
 when 'darwin'
@@ -11,9 +11,9 @@ when 'ubuntu', 'debian'
     arm64_name 'tree-sitter-linux-arm64.gz'
     x86_64_name 'tree-sitter-linux-x64.gz'
     # renovate: datasource=github-release-attachments depName=tree-sitter/tree-sitter
-    arm64_sha256 'v0.27.2@34fcc5c4fa7bdd2058a2a45a03b6eb9a49b03a93b6d52ec750f99b1516d98d33'
+    arm64_sha256 'v0.27.3@e6f441fac912f570d5acb20102207d72ed7dd45ce4f14db6396e1a72efbbb1e5'
     # renovate: datasource=github-release-attachments depName=tree-sitter/tree-sitter
-    x86_64_sha256 'v0.27.2@7ed56d152c52437397b9fcaa43cf341f49933cecc1ca291843f0d347c6e2cb3a'
+    x86_64_sha256 'v0.27.3@7e2749220beb2aa6cfdde777b71539bd6dfbbcaf6ad5ecf5c2fe19eeeabb2c6e'
     not_if "tree-sitter --version 2>/dev/null | grep -q '#{tree_sitter_version}'"
   end
 else

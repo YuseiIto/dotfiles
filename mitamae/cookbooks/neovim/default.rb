@@ -76,6 +76,8 @@ execute 'Remove packer.nvim install dir' do
 end
 
 execute 'Install neovim plugins via lazy.nvim' do
-  command 'nvim --headless "+Lazy! sync" +qa'
+  # `restore` installs the commits in lazy-lock.json. `sync` would take the
+  # latest upstream ones, so a plugin release could break provisioning.
+  command 'nvim --headless "+Lazy! restore" +qa'
   not_if "test -d #{home}/.local/share/nvim/lazy/onedark.nvim"
 end

@@ -75,9 +75,19 @@ execute 'Remove packer.nvim install dir' do
   only_if "test -d #{home}/.local/share/nvim/site/pack/packer"
 end
 
+# NOTE: Written only after a complete install. A plugin directory would also
+# exist after a partial one, and the next run would then skip the rest.
+nvim_state_dir = "#{home}/.local/state/nvim"
+provisioned_stamp = "#{nvim_state_dir}/dotfiles-provisioned"
+
 execute 'Install neovim plugins via lazy.nvim' do
   # `restore` installs the commits in lazy-lock.json. `sync` would take the
   # latest upstream ones, so a plugin release could break provisioning.
-  command 'nvim --headless "+Lazy! restore" +qa'
-  not_if "test -d #{home}/.local/share/nvim/lazy/onedark.nvim"
+  command <<~EOC
+    set -eu
+    nvim --headless "+Lazy! restore" "+lua require('provision').finish()" +qa
+    mkdir -p #{nvim_state_dir}
+    touch #{provisioned_stamp}
+  EOC
+  not_if "test -f #{provisioned_stamp}"
 end

@@ -1,0 +1,142 @@
+#!/usr/bin/env python3
+"""Uninstall user-scope Claude Code plugins that settings.json does not declare.
+
+Claude Code fetches plugins and marketplaces that settings.json declares, but
+never removes the ones whose declaration is gone. This closes that gap:
+
+- A user-scope plugin is removed when `enabledPlugins` has no key for it. An
+  explicit `false` counts as a declaration.
+- A marketplace is removed when `extraKnownMarketplaces` does not list it and
+  no declared or remaining plugin comes from it.
+
+Built-in plugins, plugins synced from claude.ai, and project- or local-scope
+plugins are left alone.
+
+Exit status: 0 when nothing is left to remove, 1 on error, 2 when --dry-run
+found something to remove.
+"""
+
+import argparse
+import json
+import os
+import subprocess
+import sys
+import tempfile
+
+# Pseudo-marketplaces of plugins that are not installed from a marketplace.
+RESERVED_SOURCES = {"builtin", "synced", "inline", "skills-dir"}
+# Claude Code registers this marketplace itself, without a declaration.
+IMPLICIT_MARKETPLACES = {"claude-plugins-official"}
+
+
+class CleanupError(Exception):
+    pass
+
+
+def source_of(plugin_id):
+    return plugin_id.rpartition("@")[2]
+
+
+def load_declarations(config_dir):
+    path = os.path.join(config_dir, "settings.json")
+    try:
+        with open(path, encoding="utf-8") as f:
+            settings = json.load(f)
+        plugins = set(settings.get("enabledPlugins") or {})
+        marketplaces = set(settings.get("extraKnownMarketplaces") or {})
+    except (OSError, ValueError, AttributeError, TypeError) as e:
+        raise CleanupError(f"cannot read {path}: {e}") from e
+    # An empty declaration is far more likely a broken settings file than a
+    # request to uninstall everything.
+    if not plugins:
+        raise CleanupError(f"{path} declares no enabledPlugins; refusing to clean up")
+    return plugins, marketplaces
+
+
+def run_claude(args, cwd):
+    try:
+        result = subprocess.run(
+            ["claude", "plugin", *args],
+            cwd=cwd,
+            stdin=subprocess.DEVNULL,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+    except OSError as e:
+        raise CleanupError(f"cannot run claude: {e}") from e
+    if result.returncode != 0:
+        detail = (result.stderr or result.stdout).strip()
+        raise CleanupError(f"claude plugin {' '.join(args)} failed: {detail}")
+    return result.stdout
+
+
+def list_json(args, cwd):
+    output = run_claude([*args, "--json"], cwd)
+    try:
+        return json.loads(output)
+    except ValueError as e:
+        raise CleanupError(
+            f"unexpected output of claude plugin {' '.join(args)}: {e}"
+        ) from e
+
+
+def find_stale(installed, known_marketplaces, declared_plugins, declared_marketplaces):
+    """Return (plugin ids, marketplace names) that are present but undeclared."""
+    stale_plugins = set()
+    used_marketplaces = {source_of(plugin_id) for plugin_id in declared_plugins}
+    for plugin in installed:
+        plugin_id = plugin["id"]
+        source = source_of(plugin_id)
+        if source in RESERVED_SOURCES:
+            continue
+        if plugin["scope"] == "user" and plugin_id not in declared_plugins:
+            stale_plugins.add(plugin_id)
+        else:
+            used_marketplaces.add(source)
+    kept = declared_marketplaces | used_marketplaces | IMPLICIT_MARKETPLACES
+    return sorted(stale_plugins), sorted(set(known_marketplaces) - kept)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="only report what would be removed; exit 2 if there is anything",
+    )
+    args = parser.parse_args()
+
+    config_dir = os.environ.get("CLAUDE_CONFIG_DIR") or os.path.expanduser("~/.claude")
+    declared_plugins, declared_marketplaces = load_declarations(config_dir)
+
+    # The CLI also reads and edits the project settings of its working
+    # directory, so run it from an empty one.
+    with tempfile.TemporaryDirectory() as cwd:
+        installed = list_json(["list"], cwd)
+        known = [m["name"] for m in list_json(["marketplace", "list"], cwd)]
+        plugins, marketplaces = find_stale(
+            installed, known, declared_plugins, declared_marketplaces
+        )
+
+        verb = "would remove" if args.dry_run else "removing"
+        for plugin_id in plugins:
+            print(f"{verb} plugin {plugin_id}", flush=True)
+            if not args.dry_run:
+                run_claude(["uninstall", plugin_id, "--scope", "user"], cwd)
+        for name in marketplaces:
+            print(f"{verb} marketplace {name}", flush=True)
+            if not args.dry_run:
+                # NOTE: No --scope: the CLI rejects a scope that does not
+                # declare the marketplace, which is always the case here.
+                run_claude(["marketplace", "remove", name], cwd)
+
+    return 2 if args.dry_run and (plugins or marketplaces) else 0
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main())
+    except CleanupError as e:
+        print(f"claude-plugins-cleanup: {e}", file=sys.stderr)
+        sys.exit(1)

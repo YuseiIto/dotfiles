@@ -4,7 +4,10 @@ command:
     timeout: 30000
   CLAUDE_CONFIG_DIR=/tmp/claude-link-test claude-dotfiles-link && test -L /tmp/claude-link-test/settings.json && test -L /tmp/claude-link-test/rules:
     exit-status: 0
-  # Required by the claude-security plugin.
+  claude-plugins-cleanup --dry-run:
+    exit-status: 0
+    timeout: 30000
+  # Required by the claude-security plugin and claude-plugins-cleanup.
   python3 -c 'import sys; sys.exit(sys.version_info < (3, 9))':
     exit-status: 0
 file:
@@ -24,5 +27,8 @@ file:
     exists: true
     filetype: symlink
   "{{.Env.HOME}}/.local/bin/claude-dotfiles-link":
+    exists: true
+    filetype: symlink
+  "{{.Env.HOME}}/.local/bin/claude-plugins-cleanup":
     exists: true
     filetype: symlink

@@ -17,7 +17,8 @@ end
 if node[:platform] == 'darwin'
   brew_cask 'claude-code@latest'
 elsif %w[ubuntu debian].include?(node[:platform])
-  # NOTE: The claude-security plugin runs its helpers with python3 (>= 3.9).
+  # NOTE: The claude-security plugin runs its helpers with python3 (>= 3.9),
+  # and so does files/claude-plugins-cleanup.
   # Minimal Debian/Ubuntu images ship without it; macOS provides /usr/bin/python3.
   package 'python3' do
     user 'root'
@@ -48,4 +49,20 @@ directory bin_dir
 link "#{bin_dir}/claude-dotfiles-link" do
   to File.join(cookbook_dir, 'files', 'claude-dotfiles-link')
   force true
+end
+
+link "#{bin_dir}/claude-plugins-cleanup" do
+  to File.join(cookbook_dir, 'files', 'claude-plugins-cleanup')
+  force true
+end
+
+# The Linux installer puts claude in ~/.local/bin, which may not be in PATH yet.
+ENV['PATH'] = "#{bin_dir}:#{ENV['PATH']}" unless ENV['PATH'].include?(bin_dir)
+
+# Claude Code installs what settings.json declares but never removes the rest.
+# NOTE: --dry-run also fails on errors, so an error reaches the command and
+# aborts the run instead of being skipped.
+execute 'remove undeclared claude-code plugins' do
+  command "#{bin_dir}/claude-plugins-cleanup"
+  not_if "#{bin_dir}/claude-plugins-cleanup --dry-run"
 end

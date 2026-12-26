@@ -15,8 +15,11 @@ if %w[ubuntu debian].include?(node[:platform])
   installer_script 'Install SDKMAN!' do
     url 'https://get.sdkman.io'
     shell 'bash'
-    # A rerun finds the partial ~/.sdkman and exits 0 without finishing it.
-    attempts 1
+    # NOTE: The installer exits 0 on a corrupt download, and also when it finds
+    # a partial install. It writes version_native last. The cleanup cannot hit
+    # an existing install, since not_if skips this resource when there is one.
+    completed_if "test -s #{sdkman_dir}/var/version_native"
+    cleanup "rm -rf #{sdkman_dir}"
     not_if "test -d #{sdkman_dir}"
   end
 

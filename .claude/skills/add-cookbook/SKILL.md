@@ -31,7 +31,7 @@ Use WebSearch to find:
 | 3rd | `uv_tool_package` | A Python CLI tool |
 | 4th | `npm_global_package` | A Node.js CLI tool |
 | 5th | `github_release_binary` | A prebuilt single binary on a GitHub release (Debian/Ubuntu); macOS via brew |
-| 6th | `execute` + official installer script | When package managers give stale versions or the tool isn't packaged |
+| 6th | `installer_script` | An official `curl \| sh` installer, when package managers give stale versions or the tool isn't packaged |
 | 7th | `snap` (Linux only) | Tool is officially distributed via Snap Store; macOS uses brew/cask |
 | Last | sdkman or other version managers | Only when absolutely necessary |
 
@@ -108,10 +108,14 @@ and an `unsupported_platform!` fallback for other platforms.
 
 ### `installer_script` — upstream `curl | sh` installers
 
-Use when the only supported install method is a script piped into a shell. It
-downloads the script first, so a failed download fails the run instead of
-executing an empty script, and it reruns the script on failure. Set `attempts 1`
-if the installer cannot resume after a partial run.
+Use when package managers give stale versions or the tool isn't packaged, and
+upstream provides an installer script. It downloads the script first, so a failed
+download fails the run instead of executing an empty script, and it retries the
+script on failure. The URL must be HTTPS, and `curl` must already be installed.
+
+If the installer can exit 0 without finishing, pass a check as `completed_if`. If it
+cannot resume after a partial run, pass a `cleanup` command that removes what it
+left behind; see the `sdkman` cookbook.
 
 ```ruby
 installer_script 'Install foo via official installer' do

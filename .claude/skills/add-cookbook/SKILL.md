@@ -106,6 +106,24 @@ end
 with an explicit `package '<name>' do user 'root' end` for the actual install
 and an `unsupported_platform!` fallback for other platforms.
 
+### `installer_script` — upstream `curl | sh` installers
+
+Use when the only supported install method is a script piped into a shell. It
+downloads the script first, so a failed download fails the run instead of
+executing an empty script, and it reruns the script on failure. Set `attempts 1`
+if the installer cannot resume after a partial run.
+
+```ruby
+installer_script 'Install foo via official installer' do
+  url 'https://example.com/install.sh'
+  args '--yes'          # optional
+  env 'BINDIR=/opt/bin' # optional
+  shell 'bash'          # optional, defaults to sh
+  user 'root'           # optional
+  not_if 'command -v foo'
+end
+```
+
 ### `github_release_binary` — prebuilt executables from GitHub releases (Debian/Ubuntu)
 
 Use inside the Debian/Ubuntu branch when a tool ships a prebuilt binary on its
@@ -298,7 +316,7 @@ Use when none of the helpers above apply. Always add a `not_if` guard.
 
 ```ruby
 execute 'install mytool' do
-  command 'curl -fsSL https://example.com/install.sh | sh'
+  command 'mytool-bootstrap --install'
   user 'root'   # Linux only; omit on macOS
   not_if 'command -v mytool'
 end

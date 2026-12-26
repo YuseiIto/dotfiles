@@ -12,8 +12,11 @@ if %w[ubuntu debian].include?(node[:platform])
   end
 
   # Install SDKMAN!
-  execute 'Install SDKMAN!' do
-    command "curl -s 'https://get.sdkman.io' | bash"
+  installer_script 'Install SDKMAN!' do
+    url 'https://get.sdkman.io'
+    shell 'bash'
+    # A rerun finds the partial ~/.sdkman and exits 0 without finishing it.
+    attempts 1
     not_if "test -d #{sdkman_dir}"
   end
 

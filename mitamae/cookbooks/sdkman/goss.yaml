@@ -1,3 +1,5 @@
 file:
   "{{.Env.HOME}}/.sdkman/bin/sdkman-init.sh":
     exists: true
+  "{{.Env.HOME}}/.sdkman/var/version_native":
+    exists: true

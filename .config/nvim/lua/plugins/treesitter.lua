@@ -16,7 +16,16 @@ return {
       "vimdoc", "yaml",
     }
 
-    require("nvim-treesitter").install(langs)
+    local install = require("nvim-treesitter").install(langs)
+    -- NOTE: Installation is asynchronous, so a headless `+qa` would quit with
+    -- parsers still being compiled. The timeout is in milliseconds.
+    if #vim.api.nvim_list_uis() == 0 then
+      local ok, result = pcall(install.wait, install, 600000)
+      if not ok or not result then
+        local reason = ok and "some parsers failed to install" or tostring(result)
+        table.insert(require("provision").failures, "nvim-treesitter: " .. reason)
+      end
+    end
 
     local group = vim.api.nvim_create_augroup("dotfiles-treesitter", { clear = true })
     vim.api.nvim_create_autocmd("FileType", {

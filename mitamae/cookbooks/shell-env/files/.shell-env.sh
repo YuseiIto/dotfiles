@@ -39,7 +39,12 @@ fi
 # OPAM_SWITCH_PREFIX, ...), so eval its env instead of hardcoding a bin dir. --shell=sh keeps
 # the output POSIX, valid under both bash and zsh. No-op when opam is absent.
 if command -v opam >/dev/null 2>&1; then
-  eval "$(opam env --shell=sh 2>/dev/null)"
+  # NOTE: opam prints its root-upgrade prompt to stdout and exits non-zero when ~/.opam needs a
+  # format migration, so eval only on success to avoid executing the prompt text.
+  if _opam_env="$(opam env --shell=sh 2>/dev/null)"; then
+    eval "$_opam_env"
+  fi
+  unset _opam_env
 fi
 
 # MySQL client (keg-only on Homebrew, not symlinked by default)

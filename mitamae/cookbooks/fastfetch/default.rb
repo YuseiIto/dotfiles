@@ -2,7 +2,7 @@ if node[:platform] == 'darwin'
   package 'fastfetch'
 elsif %w[ubuntu debian].include?(node[:platform])
   # renovate: datasource=github-releases depName=fastfetch-cli/fastfetch
-  fastfetch_version = '2.70.0'
+  fastfetch_version = '2.73.1'
 
   arch = case node[:os_arch]
          when 'x86_64' then 'amd64'
@@ -13,9 +13,9 @@ elsif %w[ubuntu debian].include?(node[:platform])
   fastfetch_sha256 = ReleasePin.for_arch(
     node[:os_arch], 'fastfetch',
     # renovate: datasource=github-release-attachments depName=fastfetch-cli/fastfetch
-    arm64: '2.70.0@25053651486d97b8731dd6bc59e725944e39adcdcd903741334c1c3282a7281d',
+    arm64: '2.73.1@9067204d178549d4109dc264b629f496c46af84ceb913648048d5c7d5cdfce78',
     # renovate: datasource=github-release-attachments depName=fastfetch-cli/fastfetch
-    x86_64: '2.70.0@06e9a1be9a863dc815f8a31a6b1abec7b29967be30084ffcc29c1bca072d801b'
+    x86_64: '2.73.1@2654351546c3a3ecb81f8ace541d797a35c88aa350b69649108d83ab07c2cc39'
   )
 
   execute 'Install fastfetch' do

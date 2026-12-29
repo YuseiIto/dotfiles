@@ -2,7 +2,7 @@
 # https://github.com/terraform-linters/tflint
 
 # renovate: datasource=github-releases depName=terraform-linters/tflint extractVersion=^v(?<version>.+)$
-tflint_version = '0.64.0'
+tflint_version = '0.66.0'
 
 if node[:platform] == 'darwin'
   # Upstream's own tap, not homebrew-core: tflint embeds Terraform fork code
@@ -28,9 +28,9 @@ elsif %w[ubuntu debian].include?(node[:platform])
     arm64_name 'tflint_linux_arm64.zip'
     x86_64_name 'tflint_linux_amd64.zip'
     # renovate: datasource=github-release-attachments depName=terraform-linters/tflint
-    arm64_sha256 'v0.64.0@560da89aacf59389d4eb029730dd5b109b7288096c32f2726a0d9e783a5ea8eb'
+    arm64_sha256 'v0.66.0@1105a0a5ddee7cdac7957a3475571a946b839192ea1bc0c722c6c4686001067e'
     # renovate: datasource=github-release-attachments depName=terraform-linters/tflint
-    x86_64_sha256 'v0.64.0@cca9d13e2e1d7a2c627af60ff899a3c9b74212899416aeb96ec764d2ef954537'
+    x86_64_sha256 'v0.66.0@22be11cadc25cd02401e94c0ccc91aa63467debb8485c2a755d98f4c0a9d1e2e'
     not_if "tflint --version 2>/dev/null | grep -q '#{tflint_version}'"
   end
 else

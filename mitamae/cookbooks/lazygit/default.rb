@@ -2,7 +2,7 @@ if node[:platform] == 'darwin'
   package 'lazygit'
 elsif %w[ubuntu debian].include?(node[:platform])
   # renovate: datasource=github-releases depName=jesseduffield/lazygit extractVersion=^v(?<version>.+)$
-  lazygit_version = '0.66.2'
+  lazygit_version = '0.69.0'
 
   github_release_binary 'lazygit' do
     repo 'jesseduffield/lazygit'
@@ -11,9 +11,9 @@ elsif %w[ubuntu debian].include?(node[:platform])
     x86_64_name "lazygit_#{lazygit_version}_Linux_x86_64.tar.gz"
     archive_member 'lazygit'
     # renovate: datasource=github-release-attachments depName=jesseduffield/lazygit
-    arm64_sha256 'v0.66.2@79a3161eeb642f0473e23db6341f7baabd4a5933e921a9c1167c5d5c765c41a4'
+    arm64_sha256 'v0.69.0@ab0770a6fc15f30642f0840b7fa36c50f718b153c4c1d5f81516249b8b3f6f93'
     # renovate: datasource=github-release-attachments depName=jesseduffield/lazygit
-    x86_64_sha256 'v0.66.2@158efc9ddfa1241fab5fb3526bb442c8dc6c4b1904d73213b9e4e93e03c52034'
+    x86_64_sha256 'v0.69.0@d4455e225c3bf0647175fec5469ba0bd0e356f165d6606c0ea7691d7d1f08108'
     not_if "lazygit --version 2>/dev/null | grep -q '#{lazygit_version}'"
   end
 else

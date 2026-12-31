@@ -16,6 +16,8 @@ if node[:platform] == 'darwin'
   package 'nodenv'
   package 'node-build'
 elsif %w[ubuntu debian].include?(node[:platform])
+  include_recipe '../git'
+
   execute 'Install nodenv via git' do
     command "git clone https://github.com/nodenv/nodenv.git #{nodenv_root}"
     not_if "test -d #{nodenv_root}"

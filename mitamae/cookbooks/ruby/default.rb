@@ -26,6 +26,8 @@ cross_platform_package 'ruby-build'
 # "Suggested build environment" for Ubuntu/Debian (rustc is for YJIT).
 # ref: https://github.com/rbenv/ruby-build/wiki#suggested-build-environment
 if %w[ubuntu debian].include?(node[:platform])
+  include_recipe '../git'
+
   %w[
     build-essential
     autoconf

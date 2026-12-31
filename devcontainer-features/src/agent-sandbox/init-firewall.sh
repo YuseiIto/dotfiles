@@ -147,19 +147,31 @@ apply_rules() {
   ip6tables -A OUTPUT -o lo -j ACCEPT
 }
 
+# NOTE: Retries because the upstream resolver can briefly fail right after the
+# container starts, and a single failure would abort the start. Only for checks
+# that must succeed: retrying a check that egress is blocked would hide a leak.
+wait_reachable() {
+  local url="$1"
+  for _ in $(seq 5); do
+    # NOTE: Accepts any HTTP status (no curl -f): unauthenticated api.github.com
+    # calls are rate-limited and return 403 after a few runs.
+    curl -sS --max-time 10 -o /dev/null "$url" && return 0
+    sleep 1
+  done
+  return 1
+}
+
 self_test() {
   local upstream="$1"
-  # NOTE: Reachability checks accept any HTTP status (no curl -f): unauthenticated
-  # api.github.com calls are rate-limited and return 403 after a few runs.
   [ -z "$(dig +short +time=2 +tries=1 example.com @127.0.0.1)" ] \
     || die "self-test: example.com resolved"
   ! curl -sS --max-time 5 -o /dev/null https://1.1.1.1 2>/dev/null \
     || die "self-test: reached a non-allowlisted IP"
   ! dig +time=2 +tries=1 example.com @"$upstream" >/dev/null 2>&1 \
     || die "self-test: upstream resolver reachable directly"
-  curl -sS --max-time 10 -o /dev/null https://api.anthropic.com \
+  wait_reachable https://api.anthropic.com \
     || die "self-test: api.anthropic.com unreachable"
-  curl -sS --max-time 10 -o /dev/null https://api.github.com/zen \
+  wait_reachable https://api.github.com/zen \
     || die "self-test: api.github.com unreachable"
 }
 
